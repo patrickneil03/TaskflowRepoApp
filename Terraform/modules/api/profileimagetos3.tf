@@ -10,7 +10,7 @@ resource "aws_apigatewayv2_integration" "profileimagetos3" {
 resource "aws_apigatewayv2_route" "profileimagetos3_post" {
   api_id             = aws_apigatewayv2_api.zerefapi.id
   route_key          = "POST /profileimagetos3"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.cognito_auth.id
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.session_cookie.id
   target             = "integrations/${aws_apigatewayv2_integration.profileimagetos3.id}"
 }

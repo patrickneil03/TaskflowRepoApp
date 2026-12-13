@@ -1,30 +1,45 @@
-// Ensure AWS Cognito SDK is loaded first
-if (typeof AmazonCognitoIdentity === 'undefined') {
-    console.error("AmazonCognitoIdentity SDK is not loaded. Check your script imports.");
-}
-
-// AWS Configuration
 const PROFILE_API     = "__PROFILE_API_URL__";
-const region          = "ap-southeast-1";
-const identityPoolId = "__IDENTITY_POOL_ID__";
-const userPoolId      = "__USER_POOL_ID__";
 const clientId        = "__COGNITO_CLIENT_ID__";
 const COGNITO_DOMAIN = "__CUSTOM_COGNITO_DOMAIN__";
+const SESSION_API_URL = PROFILE_API.replace(/\/profileimagetos3\/?$/, "/session");
+const SESSION_REFRESH_URL = PROFILE_API.replace(/\/profileimagetos3\/?$/, "/refresh");
+const SESSION_LOGOUT_URL = PROFILE_API.replace(/\/profileimagetos3\/?$/, "/logout");
 
-// Set up Cognito User Pool
-let userPool;
-if (typeof AmazonCognitoIdentity !== 'undefined') {
-    const poolData = { UserPoolId: userPoolId, ClientId: clientId };
-    userPool = new AmazonCognitoIdentity.CognitoUserPool(poolData);
+// Remove tokens saved by earlier versions of this frontend.
+try {
+    ["authToken", "refreshToken", "idpProvider"].forEach(key => localStorage.removeItem(key));
+} catch (error) {
+    console.warn("Could not clear legacy authentication storage.");
 }
 
-if (typeof AWS !== 'undefined') {
-    AWS.config.update({
-        region: region,
-        credentials: new AWS.CognitoIdentityCredentials({
-            IdentityPoolId: identityPoolId
-        })
+async function refreshSession() {
+    return fetch(SESSION_REFRESH_URL, {
+        method: "POST",
+        credentials: "include"
     });
+}
+
+async function fetchWithSession(url, options = {}) {
+    const requestOptions = { ...options, credentials: "include" };
+    let response = await fetch(url, requestOptions);
+    if (response.status !== 401) return response;
+
+    const refreshResponse = await refreshSession();
+    if (!refreshResponse.ok) return response;
+    return fetch(url, requestOptions);
+}
+
+async function loadCurrentSession() {
+    const response = await fetchWithSession(SESSION_API_URL, { method: "GET" });
+    if (!response.ok) throw new Error("No active session");
+
+    const session = await response.json();
+    if (!session.authenticated || !session.user?.username || !session.user?.email) {
+        throw new Error("Session profile is unavailable");
+    }
+
+    localStorage.setItem("cognitoUser", JSON.stringify(session.user));
+    return session.user;
 }
 
 // DOM Elements
@@ -70,15 +85,10 @@ function displayImagePreview(file) {
 
 async function fetchUserProfile() {
     try {
-        const authToken = localStorage.getItem('authToken');
-        if (!authToken) throw new Error('No authentication data found.');
-
-        const payload = JSON.parse(atob(authToken.split('.')[1]));
-        const userData = {
-            username: payload['cognito:username'],
-            email: payload.email
-        };
-        localStorage.setItem('cognitoUser', JSON.stringify(userData));
+        const userData = JSON.parse(localStorage.getItem('cognitoUser') || 'null');
+        if (!userData?.username || !userData?.email) {
+            throw new Error('Profile information is not available in the browser session.');
+        }
 
         document.getElementById("username").textContent = userData.username;
         document.getElementById("email").textContent = userData.email;
@@ -92,14 +102,12 @@ async function fetchUserProfile() {
 // Updated Upload Handler
 async function handleFileUpload(file) {
     try {
-        const authToken = localStorage.getItem('authToken');
-        if (!authToken) {
-            showMessage("User not authenticated. Please login again.", true);
+        const userData = JSON.parse(localStorage.getItem('cognitoUser') || 'null');
+        const username = userData?.username;
+        if (!username) {
+            showMessage("Profile information is unavailable. Please login again.", true);
             return;
         }
-
-        const payload = JSON.parse(atob(authToken.split('.')[1]));
-        const username = payload['cognito:username'];
         const requestBody = { username };
 
         showMessage("Uploading...", false);
@@ -107,15 +115,16 @@ async function handleFileUpload(file) {
         // 🎯 SAFEGUARD ENGINE: Dynamically maps request targets
         const targetUrl = getCleanProfileUrl();
 
-        const response = await fetch(targetUrl, {
+        const response = await fetchWithSession(targetUrl, {
             method: "POST",
             headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${authToken}` // Aligned for API Gateway v2 compatibility
+                "Content-Type": "application/json"
             },
+            credentials: "include",
             body: JSON.stringify(requestBody)
         });
 
+        if (!response.ok) throw new Error(`Could not start profile upload (${response.status})`);
         const data = await response.json();
         if (!data.uploadUrl) {
             showMessage("Failed to get upload URL", true);
@@ -158,15 +167,8 @@ async function fetchProfilePicture(forcedTimestamp = null) {
     const defaultImage = "images/default-profile.png";
     
     try {
-        const authToken = localStorage.getItem('authToken');
-        if (!authToken) {
-            if (profilePic) profilePic.src = defaultImage;
-            if (navProfilePic) navProfilePic.src = defaultImage;
-            return;
-        }
-        
-        const payload = JSON.parse(atob(authToken.split('.')[1]));
-        const username = payload['cognito:username'];
+        const userData = JSON.parse(localStorage.getItem('cognitoUser') || 'null');
+        const username = userData?.username;
         if (!username) {
             if (profilePic) profilePic.src = defaultImage;
             if (navProfilePic) navProfilePic.src = defaultImage;
@@ -214,7 +216,21 @@ async function fetchProfilePicture(forcedTimestamp = null) {
 }
 
 // Logout Handler
-document.getElementById("logoutBtn").addEventListener("click", () => {
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+    try {
+        const response = await fetch(SESSION_LOGOUT_URL, {
+            method: "POST",
+            credentials: "include"
+        });
+        if (!response.ok) throw new Error(`Session revocation failed (${response.status})`);
+    } catch (error) {
+        console.error("Session logout request failed:", error);
+        showMessage("Could not securely sign out. Please try again.", true);
+        return;
+    }
+
+    localStorage.removeItem("cached_todo_list");
+    localStorage.removeItem("cognitoUser");
     const logoutUri = "__LOGOUT_URI__";
     window.location.href = `https://${COGNITO_DOMAIN}/logout?client_id=${clientId}&logout_uri=${encodeURIComponent(logoutUri)}`;
 });
@@ -245,11 +261,7 @@ uploadBtn.addEventListener("click", async () => {
 
 document.addEventListener('DOMContentLoaded', async () => {
     try {
-        const authToken = localStorage.getItem('authToken');
-        if (!authToken) {
-            setTimeout(() => window.location.href = "index.html", 2000);
-            return;
-        }
+        await loadCurrentSession();
         await fetchUserProfile(); 
         await fetchProfilePicture(); 
     } catch (error) {

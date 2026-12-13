@@ -8,10 +8,13 @@ ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN")
 
 def lambda_handler(event, context):
     cors_headers = {
-        "Access-Control-Allow-Origin": ALLOWED_ORIGIN if ALLOWED_ORIGIN else "*",
         "Access-Control-Allow-Methods": "OPTIONS, POST",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Headers": "Content-Type, X-CSRF-Token",
     }
+    if ALLOWED_ORIGIN:
+        cors_headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN
+        cors_headers["Access-Control-Allow-Credentials"] = "true"
+        cors_headers["Vary"] = "Origin"
 
     try:
         # Read HTTP Method safely from HTTP API v2 payload format
@@ -48,11 +51,12 @@ def handle_presigned_upload_url(event, headers):
         # Access authorizer claims safely from HTTP API v2 format
         authorizer = event.get("requestContext", {}).get("authorizer", {})
         jwt_claims = authorizer.get("jwt", {}).get("claims", {})
-        username_from_token = jwt_claims.get("cognito:username")
-
-        # Fallback to older v1 structure just in case
-        if not username_from_token:
-            username_from_token = authorizer.get("claims", {}).get("cognito:username")
+        session_claims = authorizer.get("lambda", {})
+        username_from_token = (
+            jwt_claims.get("cognito:username")
+            or authorizer.get("claims", {}).get("cognito:username")
+            or session_claims.get("username")
+        )
 
         if not username_from_token or username_from_token != username:
             return create_response(403, {"error": "Unauthorized. Username mismatch."}, headers)

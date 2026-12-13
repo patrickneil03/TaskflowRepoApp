@@ -22,7 +22,8 @@ resource "aws_apigatewayv2_api" "zerefapi" {
       "Authorization", 
       "X-Amz-Date", 
       "X-Api-Key", 
-      "X-Amz-Security-Token"
+      "X-Amz-Security-Token",
+      "X-CSRF-Token"
     ]
     
     max_age = 300
@@ -53,6 +54,14 @@ resource "aws_lambda_permission" "allow_apigw_invoke_TokenHandler" {
   function_name = var.TokenHandlerCognito_function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.zerefapi.execution_arn}/*/*"
+}
+
+resource "aws_lambda_permission" "allow_apigw_invoke_session_authorizer" {
+  statement_id  = "AllowAPIGatewayInvokeSessionAuthorizer"
+  action        = "lambda:InvokeFunction"
+  function_name = var.TokenHandlerCognito_function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.zerefapi.execution_arn}/authorizers/${aws_apigatewayv2_authorizer.session_cookie.id}"
 }
 
 resource "aws_lambda_permission" "allow_apigw_invoke_TaskHandler" {

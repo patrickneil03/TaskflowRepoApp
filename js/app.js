@@ -2,6 +2,9 @@
 const TASKHANDLER_API    = "__API_URL__";
 const PROFILE_API        = "__PROFILE_API_URL__";
 const TOKEN_EXCHANGE_URL = "__TOKEN_EXCHANGE_URL__";
+const SESSION_API_URL    = TOKEN_EXCHANGE_URL.replace(/\/token\/?$/, "/session");
+const SESSION_REFRESH_URL = TOKEN_EXCHANGE_URL.replace(/\/token\/?$/, "/refresh");
+const SESSION_LOGOUT_URL = TOKEN_EXCHANGE_URL.replace(/\/token\/?$/, "/logout");
 const REDIRECT_URI       = "__REDIRECT_URI__";
 const CLIENT_ID          = "__COGNITO_CLIENT_ID__";
 const COGNITO_DOMAIN     = "__CUSTOM_COGNITO_DOMAIN__";
@@ -10,6 +13,13 @@ const LOGIN_PAGE         = "index.html";
 // 🎯 GLOBAL STATE ENGINE: Keeps track of tasks locally for instantaneous UI updates
 let tasksState = [];
 let selectedDeadline = null;
+
+// Remove tokens saved by earlier versions of this frontend.
+try {
+  ["authToken", "refreshToken", "idpProvider"].forEach(key => localStorage.removeItem(key));
+} catch (error) {
+  console.warn("Could not clear legacy authentication storage.");
+}
 
 // ==================================================
 // 🛠️ URL SAFEGUARD ENGINE: Prevents naked domain 404/CORS errors
@@ -27,6 +37,37 @@ function getCleanTaskUrl(id = null) {
   return id ? `${correctedBase}/${id}` : correctedBase;
 }
 
+async function refreshSession() {
+  return fetch(SESSION_REFRESH_URL, {
+    method: "POST",
+    credentials: "include"
+  });
+}
+
+async function fetchWithSession(url, options = {}) {
+  const requestOptions = { ...options, credentials: "include" };
+  let response = await fetch(url, requestOptions);
+  if (response.status !== 401) return response;
+
+  const refreshResponse = await refreshSession();
+  if (!refreshResponse.ok) return response;
+
+  return fetch(url, requestOptions);
+}
+
+async function loadCurrentSession() {
+  const response = await fetchWithSession(SESSION_API_URL, { method: "GET" });
+  if (!response.ok) throw new Error("No active session");
+
+  const session = await response.json();
+  if (!session.authenticated || !session.user?.username) {
+    throw new Error("Session profile is unavailable");
+  }
+
+  localStorage.setItem("cognitoUser", JSON.stringify(session.user));
+  return session.user;
+}
+
 // ==================================================
 // 1) Federated login helper
 // ==================================================
@@ -42,31 +83,26 @@ function federatedLogin(provider /* "Google" or "Facebook" */) {
 }
 
 // ==================================================
-// 2) Handle OAuth callback & persist IdP
+// 2) Handle OAuth callback; the backend will establish the session cookie
 // ==================================================
 async function handleOAuthCallback() {
   const params   = new URLSearchParams(window.location.search);
   const code     = params.get("code");
-  const provider = params.get("identity_provider") || "Cognito";
   if (!code) return;
-
-  console.log("OAuth code:", code, "via", provider);
-  localStorage.setItem("idpProvider", provider);
 
   try {
     const resp = await fetch(TOKEN_EXCHANGE_URL, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify({ code }),
+      credentials: "include",
     });
     if (!resp.ok) throw new Error("Token exchange failed");
 
-    const { id_token, refresh_token = "" } = await resp.json();
-    localStorage.setItem("authToken", id_token);
-    localStorage.setItem("refreshToken", refresh_token);
-
     window.history.replaceState({}, "", REDIRECT_URI);
-    fetchTodos();
+    await loadCurrentSession();
+    await fetchTodos();
+    await fetchNavbarProfilePicture();
   } catch (err) {
     console.error("OAuth error:", err);
     alert("Login failed; returning to sign-in page…");
@@ -75,52 +111,6 @@ async function handleOAuthCallback() {
 }
 
 // ==================================================
-// 3) Refresh ID token (Option B style)
-// ==================================================
-async function refreshIdToken() {
-  const provider     = localStorage.getItem("idpProvider") || "Cognito";
-  const refreshToken = localStorage.getItem("refreshToken");
-
-  if (provider === "Facebook" || !refreshToken) {
-    console.warn("No refresh token for Facebook – re-authenticating");
-    federatedLogin("Facebook");
-    return null;
-  }
-
-  const form = new URLSearchParams({
-    grant_type:    "refresh_token",
-    client_id:     CLIENT_ID,
-    refresh_token: refreshToken,
-  });
-
-  const resp = await fetch(
-    `https://${COGNITO_DOMAIN}/oauth2/token`,
-    {
-      method:  "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body:    form.toString(),
-    }
-  );
-  if (!resp.ok) throw new Error("Token refresh failed");
-
-  const { id_token } = await resp.json();
-  localStorage.setItem("authToken", id_token);
-  return id_token;
-}
-
-// ==================================================
-// 4) JWT expiry helper
-// ==================================================
-function isTokenExpired(token) {
-  if (!token) return true;
-  try {
-    const { exp } = JSON.parse(atob(token.split(".")[1]));
-    return exp < Math.floor(Date.now() / 1000);
-  } catch {
-    return true;
-  }
-}
-
 // Initialize deadline functionality
 document.addEventListener('DOMContentLoaded', function() {
     const deadlineToggle = document.getElementById('deadline-toggle');
@@ -302,19 +292,23 @@ function renderTasksUI() {
 
 // Get Data from Server
 async function fetchTodos() {
-  const idToken = localStorage.getItem('authToken');
-  if (!idToken) return displayGlobalErrorMessage('ID token is missing');
-  
   const targetUrl = getCleanTaskUrl(); // 🎯 FIXED VIA SAFEGUARD ENGINE
   
   try {
-    const response = await fetch(targetUrl, {
+    const response = await fetchWithSession(targetUrl, {
       method: 'GET',
       headers: {
-        'Authorization': `Bearer ${idToken}`, 
         'Content-Type': 'application/json'
-      }
+      },
+      credentials: 'include'
     });
+
+    if (response.status === 401 || response.status === 403) {
+      localStorage.removeItem("cached_todo_list");
+      window.location.href = LOGIN_PAGE;
+      return;
+    }
+    if (!response.ok) throw new Error(`Failed to fetch todos (${response.status})`);
 
     const todos = await response.json();
     
@@ -330,17 +324,6 @@ async function fetchTodos() {
 
 // Function to create a new todo
 async function createTodo() {
-    let idToken = localStorage.getItem('authToken');
-    if (!idToken) {
-        displayGlobalErrorMessage('ID token is missing. Please log in again.');
-        return;
-    }
-
-    if (isTokenExpired(idToken)) {
-        await refreshIdToken();
-        idToken = localStorage.getItem('authToken');
-    }
-
     const text = document.getElementById('new-todo').value;
     if (!text) {
         displayGlobalErrorMessage('Task text cannot be empty');
@@ -375,12 +358,12 @@ async function createTodo() {
         const todoData = { taskText: text };
         if (savedDeadline) todoData.deadline = savedDeadline;
 
-        const response = await fetch(targetUrl, {
+        const response = await fetchWithSession(targetUrl, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${idToken}` 
+                'Content-Type': 'application/json'
             },
+            credentials: 'include',
             body: JSON.stringify(todoData)
         });
 
@@ -420,15 +403,12 @@ async function updateDeadline(taskId, newDeadline) {
   const targetUrl = getCleanTaskUrl(taskId); // 🎯 FIXED VIA SAFEGUARD ENGINE
 
   try {
-    const idToken = localStorage.getItem('authToken');
-    if (!idToken) throw new Error('Missing auth token');
-
-    const response = await fetch(targetUrl, {
+    const response = await fetchWithSession(targetUrl, {
       method: 'PATCH',
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${idToken}` 
+        'Content-Type': 'application/json'
       },
+      credentials: 'include',
      body: JSON.stringify({ deadline: newDeadline })
     });
 
@@ -447,12 +427,6 @@ async function updateDeadline(taskId, newDeadline) {
 
 // Function to update an existing todo text string
 async function updateTodo(id) {
-    let idToken = localStorage.getItem('authToken');
-    if (isTokenExpired(idToken)) {
-        await refreshIdToken();
-        idToken = localStorage.getItem('authToken');
-    }
-
     const text = document.getElementById(`todo-text-${id}`).value;
     const currentDeadline = selectedDeadline;
     
@@ -480,12 +454,12 @@ async function updateTodo(id) {
         const updateData = { taskText: text };
         if (currentDeadline) updateData.deadline = currentDeadline;
 
-        const response = await fetch(targetUrl, {
+        const response = await fetchWithSession(targetUrl, {
             method: 'PUT',
             headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${idToken}` 
+                'Content-Type': 'application/json'
             },
+            credentials: 'include',
             body: JSON.stringify(updateData)
         });
         
@@ -527,12 +501,6 @@ function displayGlobalErrorMessage(message) {
 
 // Function to delete a todo
 async function deleteTodo(id) {
-    let idToken = localStorage.getItem('authToken');
-    if (isTokenExpired(idToken)) {
-        await refreshIdToken();
-        idToken = localStorage.getItem('authToken');
-    }
-
     const backupTasks = [...tasksState];
     tasksState = tasksState.filter(item => item.taskId !== id);
     renderTasksUI();
@@ -540,9 +508,9 @@ async function deleteTodo(id) {
     const targetUrl = getCleanTaskUrl(id); // 🎯 FIXED VIA SAFEGUARD ENGINE
 
     try {
-        const response = await fetch(targetUrl, {
+        const response = await fetchWithSession(targetUrl, {
             method: 'DELETE',
-            headers: { 'Authorization': `Bearer ${idToken}` } 
+            credentials: 'include'
         });
         if (!response.ok) throw new Error(`Failed to delete todo`);
         localStorage.setItem("cached_todo_list", JSON.stringify(tasksState));
@@ -555,8 +523,20 @@ async function deleteTodo(id) {
 }
 
 // Function to handle logout
-function logout() {
-    localStorage.clear();
+async function logout() {
+    try {
+        const response = await fetch(SESSION_LOGOUT_URL, {
+            method: 'POST',
+            credentials: 'include'
+        });
+        if (!response.ok) throw new Error(`Session revocation failed (${response.status})`);
+    } catch (error) {
+        console.error("Session logout request failed:", error);
+        alert("Could not securely sign out. Please try again.");
+        return;
+    }
+
+    localStorage.removeItem("cached_todo_list");
     sessionStorage.clear();
     
     document.cookie.split(';').forEach(cookie => {
@@ -590,24 +570,14 @@ window.onload = async () => {
           renderTasksUI();
       }
 
-      let token = localStorage.getItem("authToken") || "";
-
-      if (!token || isTokenExpired(token)) {
-        token = await refreshIdToken();
-      }
-
-      if (token) {
-        fetchTodos();
-        fetchNavbarProfilePicture();
-      }
+      await loadCurrentSession();
+      await fetchTodos();
+      await fetchNavbarProfilePicture();
       return;
     }
     catch (err) {
       console.error("Init error:", err);
-      const idp = localStorage.getItem("idpProvider") || "Cognito";
-      if (idp !== "Facebook") {
-        window.location.href = "index.html";
-      }
+      window.location.href = LOGIN_PAGE;
     }
   }
 };
@@ -617,14 +587,8 @@ async function fetchNavbarProfilePicture() {
     const defaultImage = "images/default-profile.png";
     
     try {
-        const authToken = localStorage.getItem('authToken');
-        if (!authToken) {
-            if (navPic) navPic.src = defaultImage;
-            return;
-        }
-        
-        const payload = JSON.parse(atob(authToken.split('.')[1]));
-        const username = payload['cognito:username'];
+        const userData = JSON.parse(localStorage.getItem('cognitoUser') || 'null');
+        const username = userData?.username;
         if (!username) {
             if (navPic) navPic.src = defaultImage;
             return;

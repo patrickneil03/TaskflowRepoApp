@@ -8,4 +8,6 @@ custom_cognito_domain = "auth.baylenweb-app.xyz"
 complete_domain_name = "https://baylenweb-app.xyz"
 region = "ap-southeast-1"
 ses_email_address = "patrickbaylen3@gmail.com"
+aws_dynamodb_table_name = "Todo"
+session_auth_table_name = "Todo-auth-sessions-table"
 

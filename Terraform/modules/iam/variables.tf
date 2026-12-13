@@ -106,3 +106,9 @@ variable "notification_dlq_arn" {
   type        = string
 
 }
+
+variable "session_table_arn" {
+  description = "The ARN of the DynamoDB table for Authentication Sessions"
+  type        = string
+
+}

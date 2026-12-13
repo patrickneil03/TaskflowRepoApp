@@ -19,13 +19,13 @@ dynamodb = boto3.resource('dynamodb')
 table = dynamodb.Table('Todo')
 
 def lambda_handler(event, context):
-    logger.info(f"Received event: {json.dumps(event)}")
-
     request_context = event.get('requestContext', {})
     http_context = request_context.get('http', {})
     
     method = http_context.get('method', '')
     raw_path = event.get('rawPath', '') 
+    route_key = event.get('routeKey', '')
+    logger.info("Received API request: method=%s route=%s", method, route_key)
     body = json.loads(event['body']) if event.get('body') else {}
     path_parameters = event.get('pathParameters', {})
 
@@ -33,8 +33,14 @@ def lambda_handler(event, context):
         'Content-Type': 'application/json'
     }
 
-    authorizer_claims = request_context.get('authorizer', {}).get('jwt', {}).get('claims', {})
-    user_id = authorizer_claims.get('cognito:username') or authorizer_claims.get('sub')
+    authorizer_context = request_context.get('authorizer', {})
+    jwt_claims = authorizer_context.get('jwt', {}).get('claims', {})
+    session_claims = authorizer_context.get('lambda', {})
+    user_id = (
+        jwt_claims.get('cognito:username')
+        or jwt_claims.get('sub')
+        or session_claims.get('userId')
+    )
     
     if not user_id:
         return {
@@ -104,7 +110,7 @@ def lambda_handler(event, context):
                         'body': json.dumps({'message': 'Invalid deadline format.'})
                     }
 
-            logger.info(f"Queuing CREATE action: {payload}")
+            logger.info("Queuing CREATE action")
             sqs.send_message(QueueUrl=QUEUE_URL, MessageBody=json.dumps(payload))
 
             return {
@@ -157,7 +163,7 @@ def lambda_handler(event, context):
                 'deadline': deadline # Can be None if removing/not set
             }
 
-            logger.info(f"Queuing UPDATE_FULL action: {payload}")
+            logger.info("Queuing UPDATE_FULL action")
             sqs.send_message(QueueUrl=QUEUE_URL, MessageBody=json.dumps(payload))
 
             return {
@@ -205,7 +211,7 @@ def lambda_handler(event, context):
                 'deadline': deadline # If None, our consumer removes it
             }
 
-            logger.info(f"Queuing UPDATE_DEADLINE action: {payload}")
+            logger.info("Queuing UPDATE_DEADLINE action")
             sqs.send_message(QueueUrl=QUEUE_URL, MessageBody=json.dumps(payload))
 
             return {
@@ -241,7 +247,7 @@ def lambda_handler(event, context):
                 'taskId': task_id
             }
 
-            logger.info(f"Queuing DELETE action: {payload}")
+            logger.info("Queuing DELETE action")
             sqs.send_message(QueueUrl=QUEUE_URL, MessageBody=json.dumps(payload))
 
             return {

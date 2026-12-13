@@ -1,7 +1,6 @@
 variable "aws_dynamodb_table_name" {
   description = "The name of the DynamoDB table for todolist website"
   type        = string
-  default     = "Todo"
   
 }
 
@@ -17,4 +16,9 @@ variable "region" {
   type        = string
   default     = "ap-southeast-1"  # Change this to your desired region
   
+}
+
+variable "session_auth_table_name" {
+  description = "The name of the DynamoDB table for Authentication Sessions"
+  type        = string
 }

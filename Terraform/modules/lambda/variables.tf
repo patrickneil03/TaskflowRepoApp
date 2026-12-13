@@ -100,3 +100,14 @@ variable "route53_domain_name" {
   description = "The domain name managed in Route 53"
   type        = string
 }
+
+variable "session_ttl_seconds" {
+  description = "Time-to-live for sessions in seconds"
+  type        = number
+  default     = 2592000
+}
+
+variable "session_auth_table_name" {
+  description = "Name of the DynamoDB table for session authentication"
+  type        = string
+}

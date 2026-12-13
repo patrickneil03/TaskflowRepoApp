@@ -9,8 +9,8 @@ resource "aws_apigatewayv2_integration" "taskhandler" {
 resource "aws_apigatewayv2_route" "taskhandler_post" {
   api_id             = aws_apigatewayv2_api.zerefapi.id
   route_key          = "POST /taskhandler"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.cognito_auth.id
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.session_cookie.id
   target             = "integrations/${aws_apigatewayv2_integration.taskhandler.id}"
 }
 
@@ -18,8 +18,8 @@ resource "aws_apigatewayv2_route" "taskhandler_post" {
 resource "aws_apigatewayv2_route" "taskhandler_get" {
   api_id             = aws_apigatewayv2_api.zerefapi.id
   route_key          = "GET /taskhandler"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.cognito_auth.id
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.session_cookie.id
   target             = "integrations/${aws_apigatewayv2_integration.taskhandler.id}"
 }
 
@@ -27,8 +27,8 @@ resource "aws_apigatewayv2_route" "taskhandler_get" {
 resource "aws_apigatewayv2_route" "taskhandler_put" {
   api_id             = aws_apigatewayv2_api.zerefapi.id
   route_key          = "PUT /taskhandler/{id}"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.cognito_auth.id
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.session_cookie.id
   target             = "integrations/${aws_apigatewayv2_integration.taskhandler.id}"
 }
 
@@ -36,8 +36,8 @@ resource "aws_apigatewayv2_route" "taskhandler_put" {
 resource "aws_apigatewayv2_route" "taskhandler_patch" {
   api_id             = aws_apigatewayv2_api.zerefapi.id
   route_key          = "PATCH /taskhandler/{id}"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.cognito_auth.id
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.session_cookie.id
   target             = "integrations/${aws_apigatewayv2_integration.taskhandler.id}"
 }
 
@@ -45,7 +45,7 @@ resource "aws_apigatewayv2_route" "taskhandler_patch" {
 resource "aws_apigatewayv2_route" "taskhandler_delete" {
   api_id             = aws_apigatewayv2_api.zerefapi.id
   route_key          = "DELETE /taskhandler/{id}"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.cognito_auth.id
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.session_cookie.id
   target             = "integrations/${aws_apigatewayv2_integration.taskhandler.id}"
 }

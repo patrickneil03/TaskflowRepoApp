@@ -39,6 +39,8 @@ module "cloudfront" {
 
 module "dynamodb" {
   source = "./modules/dynamodb"
+  aws_dynamodb_table_name = var.aws_dynamodb_table_name
+  session_auth_table_name = var.session_auth_table_name
 }
 
 module "cognito" {
@@ -70,6 +72,7 @@ module "iam" {
   github_connection_arn = module.codepipeline.github_connection_arn
   sqs_queue_arn = module.sqs.sqs_queue_arn
   dynamodb_table_arn = module.dynamodb.dynamodb_table_arn
+  session_table_arn = module.dynamodb.session_table_arn
   notification_sqs_arn = module.sqs.notification_sqs_arn
   notification_dlq_arn = module.sqs.notification_dlq_arn
  
@@ -94,6 +97,7 @@ module "lambda" {
   route53_domain_name = var.route53_domain_name
   notification_sqs_arn = module.sqs.notification_sqs_arn
   notification_sqs_url = module.sqs.notification_sqs_url
+  session_auth_table_name = var.session_auth_table_name
 }
 
 data "aws_caller_identity" "current" {}

@@ -5,6 +5,7 @@ resource "aws_lambda_function" "TokenHandlerCognito" {
   role             = var.cognito_auth_role_arn
   handler          = "token-handler.lambda_handler"  
   runtime          = "python3.12"
+  timeout           = 15
   source_code_hash = filebase64sha256("${path.module}/lambda-function/token-handler.zip")
   
   environment {
@@ -14,6 +15,8 @@ resource "aws_lambda_function" "TokenHandlerCognito" {
       CUSTOM_COGNITO_DOMAIN = var.custom_cognito_domain
       REDIRECT_URI          = "https://${var.route53_domain_name}/dashboard.html"
       ALLOWED_ORIGIN = "https://${var.route53_domain_name}"
+      SESSION_TTL_SECONDS = var.session_ttl_seconds
+      SESSION_TABLE = var.session_auth_table_name
     }
   }
 }

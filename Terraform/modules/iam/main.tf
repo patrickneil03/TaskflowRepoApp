@@ -63,6 +63,26 @@ resource "aws_iam_role_policy" "ForgotPasswordInlinePolicy" {
   })
 }
 
+resource "aws_iam_role_policy" "TokenHandlerSessionTablePolicy" {
+  name = "TokenHandlerSessionTablePolicy"
+  role = aws_iam_role.CognitoAuthLambdaRole.id
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect = "Allow",
+        Action = [
+          "dynamodb:GetItem",
+          "dynamodb:PutItem",
+          "dynamodb:DeleteItem"
+        ],
+        Resource = var.session_table_arn
+      }
+    ]
+  })
+}
+
 
 
 
