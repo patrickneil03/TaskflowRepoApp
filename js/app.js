@@ -225,10 +225,15 @@ function cancelUpdatedDeadline(taskId) {
 function renderTasksUI() {
     const todoList = document.getElementById('todo-list');
     if (!todoList) return;
-    todoList.innerHTML = '';
+    todoList.replaceChildren();
 
     if (tasksState.length === 0) {
-        todoList.innerHTML = '<div style="text-align:center; padding:20px; color:#666;">No tasks found! Add one above.</div>';
+        const emptyMessage = document.createElement('div');
+        emptyMessage.style.textAlign = 'center';
+        emptyMessage.style.padding = '20px';
+        emptyMessage.style.color = '#666';
+        emptyMessage.textContent = 'No tasks found! Add one above.';
+        todoList.appendChild(emptyMessage);
         return;
     }
 
@@ -236,57 +241,116 @@ function renderTasksUI() {
       const li = document.createElement('li');
       li.className = 'todo-item';
 
-      li.innerHTML = `
-        <div class="todo-content">
-          <div class="todo-text-block">
-            <input type="text" value="${todo.taskText}" id="todo-text-${todo.taskId}">
-            <div class="task-meta">
-              <span class="task-created">${todo.createdAt ? 'Created: ' + todo.createdAt : ''}</span>
-              <div class="deadline-row">
-                ${todo.deadline ? `
-                  <span class="deadline-label ${getDeadlineClass(todo.deadline)}">
-                    <i class="far fa-clock"></i> Due: ${formatDeadline(todo.deadline)}
-                  </span>` : ''}
-                <button class="btn-icon edit-deadline-btn" id="edit-btn-${todo.taskId}">
-                  <i class="fas fa-edit"></i>
-                </button>
-              </div>
-              <div class="deadline-editor-container" id="deadline-editor-${todo.taskId}" style="display: none;">
-                <input
-                  type="datetime-local"
-                  class="deadline-editor-input"
-                  id="deadline-dt-${todo.taskId}"
-                  value="${todo.deadline || ''}"
-                />
-                <button class="deadline-btn deadline-btn-confirm" id="confirm-btn-${todo.taskId}">OK</button>
-                <button class="deadline-btn deadline-btn-cancel" id="cancel-btn-${todo.taskId}">Cancel</button>
-              </div>
-            </div>
-          </div>
-          <div class="todo-actions">
-            <button class="btn btn-small btn-update" onclick="updateTodo('${todo.taskId}')">
-              <i class="fas fa-edit"></i>
-            </button>
-            <button class="btn btn-small btn-delete" onclick="deleteTodo('${todo.taskId}')">
-              <i class="fas fa-trash-alt"></i>
-            </button>
-          </div>
-        </div>
-        
-        <div class="todo-status" id="todo-status-${todo.taskId}" style="min-height:1em; margin-top:4px; color:green; font-size:0.9rem;"></div>
-      `;
+      const todoContent = document.createElement('div');
+      todoContent.className = 'todo-content';
+
+      const todoTextBlock = document.createElement('div');
+      todoTextBlock.className = 'todo-text-block';
+
+      const taskTextInput = document.createElement('input');
+      taskTextInput.type = 'text';
+      taskTextInput.id = `todo-text-${todo.taskId}`;
+      taskTextInput.value = todo.taskText ?? '';
+      todoTextBlock.appendChild(taskTextInput);
+
+      const taskMeta = document.createElement('div');
+      taskMeta.className = 'task-meta';
+
+      const taskCreated = document.createElement('span');
+      taskCreated.className = 'task-created';
+      taskCreated.textContent = todo.createdAt ? `Created: ${todo.createdAt}` : '';
+      taskMeta.appendChild(taskCreated);
+
+      const deadlineRow = document.createElement('div');
+      deadlineRow.className = 'deadline-row';
+
+      if (todo.deadline) {
+        const deadlineLabel = document.createElement('span');
+        deadlineLabel.className = `deadline-label ${getDeadlineClass(todo.deadline)}`;
+
+        const clockIcon = document.createElement('i');
+        clockIcon.className = 'far fa-clock';
+        deadlineLabel.append(clockIcon, document.createTextNode(` Due: ${formatDeadline(todo.deadline)}`));
+        deadlineRow.appendChild(deadlineLabel);
+      }
+
+      const editDeadlineButton = document.createElement('button');
+      editDeadlineButton.type = 'button';
+      editDeadlineButton.className = 'btn-icon edit-deadline-btn';
+      editDeadlineButton.id = `edit-btn-${todo.taskId}`;
+      const editDeadlineIcon = document.createElement('i');
+      editDeadlineIcon.className = 'fas fa-edit';
+      editDeadlineButton.appendChild(editDeadlineIcon);
+      editDeadlineButton.addEventListener('click', () => showInlineDeadlineEditor(todo.taskId));
+      deadlineRow.appendChild(editDeadlineButton);
+      taskMeta.appendChild(deadlineRow);
+
+      const deadlineEditor = document.createElement('div');
+      deadlineEditor.className = 'deadline-editor-container';
+      deadlineEditor.id = `deadline-editor-${todo.taskId}`;
+      deadlineEditor.style.display = 'none';
+
+      const deadlineInput = document.createElement('input');
+      deadlineInput.type = 'datetime-local';
+      deadlineInput.className = 'deadline-editor-input';
+      deadlineInput.id = `deadline-dt-${todo.taskId}`;
+      deadlineInput.value = todo.deadline || '';
+      deadlineEditor.appendChild(deadlineInput);
+
+      const confirmDeadlineButton = document.createElement('button');
+      confirmDeadlineButton.type = 'button';
+      confirmDeadlineButton.className = 'deadline-btn deadline-btn-confirm';
+      confirmDeadlineButton.id = `confirm-btn-${todo.taskId}`;
+      confirmDeadlineButton.textContent = 'OK';
+      confirmDeadlineButton.addEventListener('click', () => confirmUpdatedDeadline(todo.taskId));
+      deadlineEditor.appendChild(confirmDeadlineButton);
+
+      const cancelDeadlineButton = document.createElement('button');
+      cancelDeadlineButton.type = 'button';
+      cancelDeadlineButton.className = 'deadline-btn deadline-btn-cancel';
+      cancelDeadlineButton.id = `cancel-btn-${todo.taskId}`;
+      cancelDeadlineButton.textContent = 'Cancel';
+      cancelDeadlineButton.addEventListener('click', () => cancelUpdatedDeadline(todo.taskId));
+      deadlineEditor.appendChild(cancelDeadlineButton);
+      taskMeta.appendChild(deadlineEditor);
+
+      todoTextBlock.appendChild(taskMeta);
+      todoContent.appendChild(todoTextBlock);
+
+      const todoActions = document.createElement('div');
+      todoActions.className = 'todo-actions';
+
+      const updateButton = document.createElement('button');
+      updateButton.type = 'button';
+      updateButton.className = 'btn btn-small btn-update';
+      const updateIcon = document.createElement('i');
+      updateIcon.className = 'fas fa-edit';
+      updateButton.appendChild(updateIcon);
+      updateButton.addEventListener('click', () => updateTodo(todo.taskId));
+      todoActions.appendChild(updateButton);
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'btn btn-small btn-delete';
+      const deleteIcon = document.createElement('i');
+      deleteIcon.className = 'fas fa-trash-alt';
+      deleteButton.appendChild(deleteIcon);
+      deleteButton.addEventListener('click', () => deleteTodo(todo.taskId));
+      todoActions.appendChild(deleteButton);
+      todoContent.appendChild(todoActions);
+
+      li.appendChild(todoContent);
+
+      const status = document.createElement('div');
+      status.className = 'todo-status';
+      status.id = `todo-status-${todo.taskId}`;
+      status.style.minHeight = '1em';
+      status.style.marginTop = '4px';
+      status.style.color = 'green';
+      status.style.fontSize = '0.9rem';
+      li.appendChild(status);
 
       todoList.appendChild(li);
-
-      li.querySelector(`#edit-btn-${CSS.escape(todo.taskId)}`)?.addEventListener('click', () => {
-        showInlineDeadlineEditor(todo.taskId);
-      });
-      li.querySelector(`#confirm-btn-${CSS.escape(todo.taskId)}`)?.addEventListener('click', () => {
-        confirmUpdatedDeadline(todo.taskId);
-      });
-      li.querySelector(`#cancel-btn-${CSS.escape(todo.taskId)}`)?.addEventListener('click', () => {
-        cancelUpdatedDeadline(todo.taskId);
-      });
     });
 }
 

@@ -44,6 +44,16 @@ def get_request_parts(event):
     route_key = event.get("routeKey", "")
     path = route_key.split(" ", 1)[1] if " " in route_key else event.get("rawPath", "")
     headers = {key.lower(): value for key, value in event.get("headers", {}).items()}
+
+    # HTTP API payload format 2.0 exposes request cookies in a top-level
+    # `cookies` array. Normalize them so both the Lambda authorizer and the
+    # token/session routes can use the same cookie parser.
+    request_cookies = event.get("cookies")
+    if isinstance(request_cookies, list) and request_cookies:
+        headers["cookie"] = "; ".join(
+            cookie for cookie in request_cookies if isinstance(cookie, str)
+        )
+
     return method.upper(), path, headers
 
 
