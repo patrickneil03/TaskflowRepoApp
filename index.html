@@ -1,104 +1,62 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<link rel="icon" href="favicon.png" type="images/png">
-    <title>Welcome to Your To-Do List</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=300;400;600;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%); /* Soft gradient background */
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            color: #333;
-        }
-        .card {
-            background-color: #ffffff;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); /* Softer shadow */
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
-        }
-        .button-primary {
-            background: linear-gradient(45deg, #6366f1, #8b5cf6); /* Vibrant button gradient */
-            transition: all 0.3s ease;
-        }
-        .button-primary:hover {
-            background: linear-gradient(45deg, #4f46e5, #7c3aed);
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
-        }
-        /* Responsive adjustments for smaller screens */
-        @media (max-width: 640px) {
-            .card {
-                margin: 1rem;
-                padding: 1.5rem;
-            }
-            .text-5xl {
-                font-size: 2.5rem; /* Adjust heading size for mobile */
-            }
-            .text-lg {
-                font-size: 1rem;
-            }
-        }
-    </style>
+    <meta name="theme-color" content="#f6f7fb">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <title>TaskFlow — Make room for what matters</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/landing-styles.css">
 </head>
-<body class="selection:bg-indigo-300 selection:text-indigo-900">
+<body>
+    <main class="landing-shell">
+        <nav class="landing-nav" aria-label="Main navigation">
+            <a class="brand" href="index.html" aria-label="TaskFlow home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.2 4.2L19 6.8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span>TaskFlow</span>
+            </a>
+            <span class="nav-note">A calmer way to get things done</span>
+        </nav>
 
-    <div class="card p-8 md:p-12 rounded-xl max-w-2xl w-full text-center">
-        <h1 class="text-indigo-700 text-4xl sm:text-5xl font-extrabold mb-4 leading-tight">
-            Welcome to <span class="text-purple-600">TaskFlow</span>
-        </h1>
-
-        <p class="text-gray-600 text-lg sm:text-xl mb-8 leading-relaxed">
-            Your intuitive partner for mastering daily tasks and achieving your goals.
-        </p>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-            <div class="flex flex-col items-center p-4 bg-indigo-50/50 rounded-lg shadow-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-indigo-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M10 12H7v4h3v-4z" />
-                </svg>
-                <h3 class="font-semibold text-gray-800 mb-1">Simple Interface</h3>
-                <p class="text-sm text-gray-500">Clean and easy to navigate.</p>
+        <section class="hero" aria-labelledby="hero-title">
+            <div class="hero-copy">
+                <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL WORKSPACE</p>
+                <h1 id="hero-title">Make room for<br><span>what matters.</span></h1>
+                <p class="hero-description">A clear, simple place to plan your day, keep track of deadlines, and move forward one task at a time.</p>
+                <button id="hosted-login-button" class="button-primary" type="button">
+                    <span>Get started</span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <p class="hero-footnote">Sign in securely to open your workspace.</p>
             </div>
-            <div class="flex flex-col items-center p-4 bg-purple-50/50 rounded-lg shadow-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-purple-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <h3 class="font-semibold text-gray-800 mb-1">Time Management</h3>
-                <p class="text-sm text-gray-500">Prioritize and meet deadlines.</p>
+
+            <div class="hero-art" aria-hidden="true">
+                <div class="art-glow"></div>
+                <div class="preview-card">
+                    <div class="preview-topline"><span class="preview-label">TODAY</span><span class="preview-date">A fresh start</span></div>
+                    <div class="preview-progress"><span></span></div>
+                    <div class="preview-task"><span class="check checked"><svg viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6"/></svg></span><span class="task-copy done">Review the project plan</span><span class="task-time">9:30</span></div>
+                    <div class="preview-task"><span class="check"></span><span class="task-copy">Prepare weekly priorities</span><span class="task-tag">UP NEXT</span></div>
+                    <div class="preview-task"><span class="check"></span><span class="task-copy">Take a short break</span><span class="task-time">11:00</span></div>
+                    <div class="preview-add"><span>+</span> Add a task for today</div>
+                </div>
+                <div class="floating-note"><span class="note-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Stay on track</strong><small>Deadlines, made clear</small></span></div>
             </div>
-            <div class="flex flex-col items-center p-4 bg-blue-50/50 rounded-lg shadow-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-blue-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-                <h3 class="font-semibold text-gray-800 mb-1">Stay Organized</h3>
-                <p class="text-sm text-gray-500">Never miss a beat.</p>
-            </div>
-        </div>
+        </section>
 
-        <button id="hosted-login-button" type="button"
-           class="button-primary inline-flex items-center justify-center text-white font-semibold py-3 px-8 rounded-lg shadow-md transition duration-300">
-            Get Started Now
-            <svg xmlns="http://www.w3.org/2000/svg" class="ml-3 -mr-1 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-            </svg>
-        </button>
+        <section class="feature-row" aria-label="TaskFlow features">
+            <article class="feature"><span class="feature-icon icon-lavender" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span><strong>Clear priorities</strong><small>Keep your next steps visible.</small></span></article>
+            <article class="feature"><span class="feature-icon icon-mint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Helpful deadlines</strong><small>Know what needs your attention.</small></span></article>
+            <article class="feature"><span class="feature-icon icon-peach" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.2 4.2L19 6.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Steady progress</strong><small>Make small wins add up.</small></span></article>
+        </section>
 
-        <p class="mt-8 text-gray-400 text-sm">
-            &copy; 2026 TaskFlow. All rights reserved.
-        </p>
-    </div>
-
+        <footer class="landing-footer"><span>© 2026 TaskFlow</span><span>Thoughtful planning, one day at a time.</span></footer>
+    </main>
     <script defer src="js/app.js"></script>
 </body>
 </html>

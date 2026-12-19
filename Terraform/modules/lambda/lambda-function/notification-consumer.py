@@ -1,6 +1,7 @@
 import json
 import boto3
 import os
+from html import escape
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import logging
@@ -38,6 +39,10 @@ def get_user_email(user_id):
 def send_ses_notification(task, recipient_email):
     """Send deadline alert via SES"""
     try:
+        task_text = str(task.get('taskText', ''))
+        task_id = str(task.get('taskId', ''))
+        html_task_text = escape(task_text)
+        html_task_id = escape(task_id)
         timezone = ZoneInfo(os.getenv('TIMEZONE', 'Asia/Manila'))
         # Parse UTC ISO string from frontend (ending in 'Z')
         deadline = datetime.fromisoformat(task['deadline'].replace('Z', '+00:00')).astimezone(timezone)
@@ -51,24 +56,24 @@ def send_ses_notification(task, recipient_email):
             Source=os.getenv('SES_SENDER_EMAIL'),
             Destination={'ToAddresses': [recipient_email]},
             Message={
-                'Subject': {'Data': f"⏰ Deadline: {task['taskText']}"},
+                'Subject': {'Data': 'Task deadline reminder'},
                 'Body': {
                     'Text': {
                         'Data': (
-                            f"Task: {task['taskText']}\n"
+                            f"Task: {task_text}\n"
                             f"Due in: {max(0, hours_left):.1f} hours\n"
                             f"Deadline: {deadline.strftime('%b %d, %Y at %I:%M %p')}\n"
-                            f"Task ID: {task['taskId']}"
+                            f"Task ID: {task_id}"
                         )
                     },
                     'Html': {
                         'Data': f"""<html>
                             <body>
                                 <h2>Task Deadline Alert</h2>
-                                <p><b>Task:</b> {task['taskText']}</p>
+                                <p><b>Task:</b> {html_task_text}</p>
                                 <p><b>Due in:</b> {max(0, hours_left):.1f} hours</p>
                                 <p><b>Deadline:</b> {deadline.strftime('%b %d, %Y at %I:%M %p')}</p>
-                                <p><small>Task ID: {task['taskId']}</small></p>
+                                <p><small>Task ID: {html_task_id}</small></p>
                             </body>
                         </html>"""
                     }

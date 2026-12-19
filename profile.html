@@ -1,70 +1,85 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <link rel="icon" href="favicon.png" type="image/png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Your Profile</title>
-    <link rel="stylesheet" href="css/profile-styles.css">
+    <meta name="theme-color" content="#f6f7fb">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <title>Profile — TaskFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/profile-styles.css">
 </head>
 <body>
-    <nav class="navbar">
+    <nav class="navbar" aria-label="Main navigation">
         <div class="navbar-content">
-            <div class="logo">Taskflow</div>
+            <a class="logo" href="dashboard.html" aria-label="TaskFlow home"><span class="logo-mark" aria-hidden="true"><i class="fas fa-check"></i></span><span>TaskFlow</span></a>
             <div class="dropdown">
-                <button class="dropdown-toggle" id="dropdown-toggle">
-                    <img id="navProfilePic" src="images/default-profile.png" alt="Profile" class="nav-avatar" onerror="this.onerror=null; this.src='images/default-profile.png';">
-                    <i class="fas fa-chevron-down dropdown-chevron"></i>
+                <button class="dropdown-toggle" id="dropdown-toggle" type="button" aria-label="Open account menu" aria-haspopup="true" aria-expanded="false" aria-controls="dropdown-menu">
+                    <img id="navProfilePic" src="images/default-profile.png" alt="" class="nav-avatar">
+                    <span class="account-label">Account</span>
+                    <i class="fas fa-chevron-down dropdown-chevron" aria-hidden="true"></i>
                 </button>
-                <div class="dropdown-menu" id="dropdown-menu">
-                    <a href="dashboard.html"><i class="fas fa-home"></i> Home</a>
-                    <a href="profile.html"><i class="fas fa-user"></i> Profile</a>
-                    <button class="dropdown-item" id="theme-toggle">
-                        <i class="fas fa-moon"></i> Dark Mode
-                    </button>
-                    <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                <div class="dropdown-menu" id="dropdown-menu" aria-label="Account menu">
+                    <a href="dashboard.html"><i class="fas fa-house" aria-hidden="true"></i> Tasks</a>
+                    <a href="profile.html" aria-current="page"><i class="fas fa-user" aria-hidden="true"></i> Profile</a>
+                    <button class="dropdown-item" id="theme-toggle" type="button"><i class="fas fa-moon" aria-hidden="true"></i> Dark Mode</button>
+                    <button class="dropdown-item logout-item" id="logoutBtn" type="button"><i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i> Log out</button>
                 </div>
             </div>
         </div>
     </nav>
 
-    <div class="profile-page-wrapper">
-        <div class="profile-container">
-            <h2 class="section-title">My Profile</h2>
+    <main class="profile-page-wrapper">
+        <header class="profile-heading">
+            <p class="page-eyebrow">ACCOUNT</p>
+            <h1 class="section-title">Your profile</h1>
+            <p class="page-description">Manage your personal details and the photo shown around TaskFlow.</p>
+        </header>
 
-            <div class="profile-card main-info-card">
-                <div class="profile-top-section">
+        <section class="profile-card main-info-card" aria-labelledby="profile-card-title">
+            <div class="profile-card-heading">
+                <div><h2 id="profile-card-title">Personal information</h2><p>Your account details are kept private.</p></div>
+                <span class="profile-card-icon" aria-hidden="true"><i class="fas fa-user"></i></span>
+            </div>
+
+            <div class="profile-top-section">
+                <div class="profile-pic-column">
                     <div class="profile-pic-wrapper">
-                        <img id="profilePic" src="images/default-profile.png" alt="Profile Picture" onerror="this.onerror=null; this.src='images/default-profile.png';">
+                        <img id="profilePic" src="images/default-profile.png" alt="Your profile photo">
                     </div>
-
-                    <div class="profile-details">
-                        <div class="detail-item">
-                            <span class="detail-label">Username:</span>
-                            <span id="username" class="detail-value">Loading...</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Email:</span>
-                            <span id="email" class="detail-value">Loading...</span>
-                        </div>
-                    </div>
+                    <span class="avatar-caption">Profile photo</span>
                 </div>
 
+                <div class="profile-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Username</span>
+                        <span id="username" class="detail-value">Loading…</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Email address</span>
+                        <span id="email" class="detail-value">Loading…</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="photo-editor">
+                <div class="photo-editor-copy"><strong>Update your photo</strong><span>JPEG, PNG, or WebP · up to 5 MB</span></div>
                 <div class="button-group">
-                    <input type="file" id="fileInput" accept="image/*" hidden>
+                    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
                     <label for="fileInput" class="custom-file-upload">
-                        <i class="fas fa-camera"></i> Change Photo
+                        <i class="fas fa-camera" aria-hidden="true"></i><span>Choose photo</span>
                     </label>
-                    <button id="uploadBtn" class="upload-btn primary-button">
-                        <i class="fas fa-upload"></i> Upload
+                    <button id="uploadBtn" class="upload-btn primary-button" type="button" disabled>
+                        <i class="fas fa-arrow-up-from-bracket" aria-hidden="true"></i><span>Upload photo</span>
                     </button>
                 </div>
-                <div id="uploadStatus" class="status-message" style="display: none;"></div>
             </div>
-        </div>
-    </div>
+            <div id="uploadStatus" class="status-message" role="status" aria-live="polite" style="display: none;"></div>
+        </section>
+    </main>
 
     <script src="js/profile.js"></script>
     <script src="js/dropdown.js"></script>

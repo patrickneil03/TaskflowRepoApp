@@ -329,5 +329,17 @@ def lambda_handler(event, context):
         return response(400, {"error": "Invalid request"})
     except Exception as error:
         # Do not log request bodies, OAuth codes, cookies, or Cognito tokens.
-        logger.error("Authentication operation failed (%s)", type(error).__name__)
-        return response(502, {"error": "Authentication service unavailable"})
+        reference_id = getattr(context, "aws_request_id", None) or secrets.token_hex(8)
+        logger.error(
+            "Authentication operation failed: method=%s reference_id=%s error_type=%s",
+            method,
+            reference_id,
+            type(error).__name__,
+        )
+        return response(
+            502,
+            {
+                "error": "Authentication service unavailable",
+                "referenceId": reference_id,
+            },
+        )

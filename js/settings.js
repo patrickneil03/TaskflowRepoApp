@@ -73,13 +73,23 @@ document.addEventListener("DOMContentLoaded", function() {
     if (dropdownToggle && dropdownMenu) {
         dropdownToggle.addEventListener("click", function(e) {
             e.stopPropagation();
-            dropdownMenu.classList.toggle("show");
+            const isOpen = dropdownMenu.classList.toggle("show");
+            dropdownToggle.setAttribute("aria-expanded", String(isOpen));
         });
         
         // Close interactive dropdown pane if user clicks outside context area
         document.addEventListener("click", function(e) {
             if (!e.target.closest(".dropdown")) {
                 dropdownMenu.classList.remove("show");
+                dropdownToggle.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        document.addEventListener("keydown", function(e) {
+            if (e.key === "Escape" && dropdownMenu.classList.contains("show")) {
+                dropdownMenu.classList.remove("show");
+                dropdownToggle.setAttribute("aria-expanded", "false");
+                dropdownToggle.focus();
             }
         });
     }

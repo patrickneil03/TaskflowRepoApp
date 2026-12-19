@@ -181,12 +181,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function toggleDeadlinePicker() {
     const pickerContainer = document.getElementById('deadline-picker-container');
+    const toggleButton = document.getElementById('deadline-toggle');
     
     if (pickerContainer.style.display === 'block' || pickerContainer.style.display === 'flex') {
         pickerContainer.style.display = 'none';
+        toggleButton?.setAttribute('aria-expanded', 'false');
     } else {
         pickerContainer.style.display = 'flex'; 
         pickerContainer.style.alignItems = 'center';
+        toggleButton?.setAttribute('aria-expanded', 'true');
         
         const now = new Date();
         const localDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -207,12 +210,13 @@ function confirmDeadline() {
     document.getElementById('deadline-picker-container').style.display = 'none';
     
     const deadlineToggle = document.getElementById('deadline-toggle');
-    deadlineToggle.innerHTML = `<i class="far fa-calendar-check"></i> Deadline Set`;
-    deadlineToggle.style.backgroundColor = '#28a745';
+    deadlineToggle?.setAttribute('aria-expanded', 'false');
+    deadlineToggle.innerHTML = `<i class="far fa-calendar-check" aria-hidden="true"></i><span>Deadline set</span>`;
+    deadlineToggle.classList.add('deadline-selected');
     
     setTimeout(() => {
-        deadlineToggle.innerHTML = `<i class="far fa-calendar-alt"></i> Set Deadline`;
-        deadlineToggle.style.backgroundColor = '';
+        deadlineToggle.innerHTML = `<i class="far fa-calendar-alt" aria-hidden="true"></i><span>Set deadline</span>`;
+        deadlineToggle.classList.remove('deadline-selected');
     }, 2000);
 }
 
@@ -220,6 +224,7 @@ function cancelDeadline() {
     selectedDeadline = null;
     document.getElementById('deadline-input').value = '';
     document.getElementById('deadline-picker-container').style.display = 'none';
+    document.getElementById('deadline-toggle')?.setAttribute('aria-expanded', 'false');
 }
 
 function formatDeadline(isoString) {
@@ -288,11 +293,9 @@ function renderTasksUI() {
     todoList.replaceChildren();
 
     if (tasksState.length === 0) {
-        const emptyMessage = document.createElement('div');
-        emptyMessage.style.textAlign = 'center';
-        emptyMessage.style.padding = '20px';
-        emptyMessage.style.color = '#666';
-        emptyMessage.textContent = 'No tasks found! Add one above.';
+        const emptyMessage = document.createElement('li');
+        emptyMessage.className = 'todo-empty-state';
+        emptyMessage.textContent = 'Your list is clear. Add a task above to get started.';
         todoList.appendChild(emptyMessage);
         return;
     }
@@ -311,6 +314,7 @@ function renderTasksUI() {
       taskTextInput.type = 'text';
       taskTextInput.id = `todo-text-${todo.taskId}`;
       taskTextInput.value = todo.taskText ?? '';
+      taskTextInput.setAttribute('aria-label', `Task: ${todo.taskText ?? 'Untitled task'}`);
       todoTextBlock.appendChild(taskTextInput);
 
       const taskMeta = document.createElement('div');
@@ -338,6 +342,7 @@ function renderTasksUI() {
       editDeadlineButton.type = 'button';
       editDeadlineButton.className = 'btn-icon edit-deadline-btn';
       editDeadlineButton.id = `edit-btn-${todo.taskId}`;
+      editDeadlineButton.setAttribute('aria-label', `Edit deadline for ${todo.taskText ?? 'task'}`);
       const editDeadlineIcon = document.createElement('i');
       editDeadlineIcon.className = 'fas fa-edit';
       editDeadlineButton.appendChild(editDeadlineIcon);
@@ -355,6 +360,7 @@ function renderTasksUI() {
       deadlineInput.className = 'deadline-editor-input';
       deadlineInput.id = `deadline-dt-${todo.taskId}`;
       deadlineInput.value = todo.deadline || '';
+      deadlineInput.setAttribute('aria-label', `Deadline for ${todo.taskText ?? 'task'}`);
       deadlineEditor.appendChild(deadlineInput);
 
       const confirmDeadlineButton = document.createElement('button');
@@ -383,6 +389,7 @@ function renderTasksUI() {
       const updateButton = document.createElement('button');
       updateButton.type = 'button';
       updateButton.className = 'btn btn-small btn-update';
+      updateButton.setAttribute('aria-label', `Save changes to ${todo.taskText ?? 'task'}`);
       const updateIcon = document.createElement('i');
       updateIcon.className = 'fas fa-edit';
       updateButton.appendChild(updateIcon);
@@ -392,6 +399,7 @@ function renderTasksUI() {
       const deleteButton = document.createElement('button');
       deleteButton.type = 'button';
       deleteButton.className = 'btn btn-small btn-delete';
+      deleteButton.setAttribute('aria-label', `Delete ${todo.taskText ?? 'task'}`);
       const deleteIcon = document.createElement('i');
       deleteIcon.className = 'fas fa-trash-alt';
       deleteButton.appendChild(deleteIcon);
@@ -404,10 +412,8 @@ function renderTasksUI() {
       const status = document.createElement('div');
       status.className = 'todo-status';
       status.id = `todo-status-${todo.taskId}`;
-      status.style.minHeight = '1em';
-      status.style.marginTop = '4px';
-      status.style.color = 'green';
-      status.style.fontSize = '0.9rem';
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
       li.appendChild(status);
 
       todoList.appendChild(li);
@@ -709,23 +715,26 @@ window.onload = async () => {
 async function fetchNavbarProfilePicture() {
     const navPic = document.getElementById("navProfilePic");
     const defaultImage = "images/default-profile.png";
+    if (!navPic) return;
     
     try {
-        const userData = JSON.parse(localStorage.getItem('cognitoUser') || 'null');
-        const username = userData?.username;
-        if (!username) {
-            if (navPic) navPic.src = defaultImage;
-            return;
-        }
+        const profileUrl = PROFILE_API.startsWith('__')
+            ? '/profileimagetos3'
+            : `${PROFILE_API.replace(/\/$/, '').replace(/\/profileimagetos3\/?$/, '')}/profileimagetos3`;
+        const response = await fetchWithSession(profileUrl, {
+            method: 'GET',
+            headers: { Accept: 'application/json' }
+        });
+        if (!response.ok) throw new Error(`Profile image request failed (${response.status})`);
 
-        const finalUrl = `https://baylenweb-app.xyz/profiles/${username}.jpg`;
-        const checkResponse = await fetch(finalUrl, { method: 'HEAD' });
-
-        if (checkResponse.ok) {
-            if (navPic) navPic.src = finalUrl;
-        } else {
-            if (navPic) navPic.src = defaultImage;
-        }
+        const data = await response.json();
+        const imageUrl = new URL(data.imageUrl);
+        if (imageUrl.protocol !== 'https:') throw new Error('Profile image URL must use HTTPS');
+        navPic.onerror = () => {
+            navPic.onerror = null;
+            navPic.src = defaultImage;
+        };
+        navPic.src = imageUrl.href;
         
     } catch (error) {
         console.error("Error loading navbar avatar:", error);

@@ -63,9 +63,7 @@ function getCleanProfileUrl() {
 
 const showMessage = (message, isError = false) => {
     uploadStatus.style.display = 'block';
-    uploadStatus.className = 'status-message show';
-    uploadStatus.style.backgroundColor = 'transparent'; 
-    uploadStatus.style.color = isError ? 'red' : 'green';
+    uploadStatus.className = `status-message show ${isError ? 'is-error' : 'is-success'}`;
     uploadStatus.textContent = message;
 
     setTimeout(() => {
@@ -231,13 +229,17 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
 
 fileInput.addEventListener("change", async (e) => {
     const file = e.target.files[0];
+    selectedFile = null;
+    uploadBtn.disabled = true;
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
         showMessage("Choose a JPEG, PNG, or WebP image", true);
+        fileInput.value = '';
         return;
     }
     if (file.size > 5 * 1024 * 1024) {
         showMessage("File size must be less than 5MB", true);
+        fileInput.value = '';
         return;
     }
     selectedFile = file; 
@@ -250,7 +252,12 @@ uploadBtn.addEventListener("click", async () => {
         showMessage("Please choose a file first", true);
         return;
     }
-    await handleFileUpload(selectedFile);
+    uploadBtn.disabled = true;
+    try {
+        await handleFileUpload(selectedFile);
+    } finally {
+        uploadBtn.disabled = !selectedFile;
+    }
 });
 
 document.addEventListener('DOMContentLoaded', async () => {

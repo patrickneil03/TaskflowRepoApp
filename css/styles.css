@@ -494,3 +494,120 @@ body.dark-mode .todo-item:hover {
     background-color: var(--border-color);
     border-radius: 20px;
 }
+
+/* Refined TaskFlow dashboard layout */
+:root {
+    --primary-color: #6257d9;
+    --primary-hover: #5146c7;
+    --success-color: #319b78;
+    --danger-color: #c64e5a;
+    --danger-light: #fff0f0;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+    --shadow-sm: 0 2px 8px rgba(31, 35, 68, .045);
+    --shadow-md: 0 14px 34px rgba(31, 35, 68, .11);
+}
+
+body { background: #f6f7fb; }
+body.dark-mode { background: var(--bg-primary); }
+button, input { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, label:focus-visible {
+    outline: 3px solid rgba(98, 87, 217, .35);
+    outline-offset: 3px;
+}
+.visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+.navbar { height: 72px; background: color-mix(in srgb, var(--bg-surface) 94%, transparent); backdrop-filter: blur(14px); }
+.navbar-content { max-width: 1120px; padding-inline: 28px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; color: var(--text-primary); text-decoration: none; font-size: 1.08rem; }
+.logo-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: #fff; background: var(--primary-color); box-shadow: 0 6px 14px rgba(98, 87, 217, .24); }
+.nav-avatar { width: 34px; height: 34px; border: 0; }
+.dropdown-toggle { gap: 10px; padding: 6px 10px 6px 7px; border-color: transparent; border-radius: 13px; font-size: .84rem; }
+.dropdown-toggle:hover, .dropdown-toggle[aria-expanded="true"] { background: var(--secondary-color); }
+.account-label { font-weight: 600; }
+.dropdown-menu { z-index: 1100; width: 218px; padding: 7px; border-radius: 15px; box-shadow: var(--shadow-md); }
+.dropdown-menu a, .dropdown-item { min-height: 42px; border-radius: 10px; font-size: .86rem; }
+.logout-item { color: var(--danger-color); }
+
+.dashboard-container { width: min(820px, calc(100% - 40px)); max-width: none; margin: 122px auto 64px; padding: 0; }
+.dashboard-heading { margin-bottom: 28px; }
+.page-eyebrow, .section-kicker { margin: 0 0 9px; color: var(--primary-color); font-size: .68rem; font-weight: 800; letter-spacing: .13em; }
+.todo-list-title { margin: 0; font-size: clamp(1.9rem, 4vw, 2.45rem); line-height: 1.14; letter-spacing: -.055em; font-weight: 800; }
+.page-description { margin: 10px 0 0; color: var(--text-secondary); font-size: .94rem; line-height: 1.65; }
+.error-message { border-color: #ffd2d5; color: #a83243; background: #fff3f3; }
+
+.todo-input-container { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; margin-bottom: 25px; padding: 12px; border-radius: 17px; box-shadow: 0 8px 24px rgba(35, 37, 73, .055); }
+.todo-input-container input[type="text"] { min-width: 0; height: 48px; padding-inline: 15px; border-color: transparent; background: var(--bg-primary); font-size: .92rem; }
+.todo-input-container input[type="text"]:focus { border-color: var(--primary-color); }
+.btn { min-height: 46px; justify-content: center; padding: 0 16px; border-radius: 12px; font-size: .83rem; }
+.btn-primary { box-shadow: 0 5px 12px rgba(98, 87, 217, .18); }
+.btn-secondary { border: 1px solid var(--border-color); }
+.deadline-selected { background: #e8f6f0; color: #227d60; }
+.deadline-picker-container { top: calc(100% + 8px); right: 0; flex-wrap: wrap; padding: 12px; border-radius: 14px; }
+.deadline-input { min-width: 190px; min-height: 40px; }
+.deadline-btn { min-height: 38px; border-radius: 10px; }
+.deadline-btn-confirm { background: var(--success-color); }
+
+.task-section { overflow: hidden; border: 1px solid var(--border-color); border-radius: 19px; background: var(--bg-surface); box-shadow: var(--shadow-sm); }
+.task-section-heading { min-height: 79px; display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--border-color); }
+.task-section-heading .section-kicker { margin-bottom: 5px; font-size: .61rem; }
+.task-section-heading h2 { margin: 0; font-size: 1rem; letter-spacing: -.02em; }
+.task-section-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: #f0efff; color: var(--primary-color); }
+.todo-list { max-height: min(62vh, 620px) !important; overflow-y: auto; list-style: none; padding: 0; margin: 0; }
+.todo-item { padding: 18px 22px; }
+.todo-item:hover { background: color-mix(in srgb, var(--bg-primary) 60%, transparent); }
+.todo-content { align-items: center; gap: 18px; }
+.todo-text-block input[type="text"] { min-height: 34px; border-radius: 7px; font-size: .94rem; font-weight: 600; }
+.todo-text-block input[type="text"]:focus { padding-inline: 8px; border: 1px solid var(--border-color); background: var(--bg-primary); }
+.task-meta { gap: 8px; }
+.task-created { font-size: .7rem; }
+.deadline-label { min-height: 27px; padding: 4px 9px; font-size: .7rem; }
+.deadline-warning { background: #fff6df; color: #996516; }
+.deadline-urgent { background: var(--danger-light); color: var(--danger-color); }
+.todo-actions { flex: 0 0 auto; }
+.btn-small { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border-color); border-radius: 11px; }
+.btn-update:hover { background: var(--primary-color); }
+.btn-delete:hover { background: var(--danger-color); }
+.btn-icon { width: 30px; height: 30px; border-radius: 8px; }
+.deadline-editor-container { flex-wrap: wrap; border-radius: 12px; }
+.deadline-editor-input { min-height: 36px; }
+.todo-status { min-height: 1.25rem; margin-top: 5px; color: var(--success-color); font-size: .78rem; }
+.todo-empty-state { padding: 54px 24px; color: var(--text-secondary); text-align: center; font-size: .9rem; }
+
+@media (max-width: 650px) {
+    .navbar { height: 64px; }
+    .navbar-content { padding-inline: 16px; }
+    .dashboard-container { width: min(100% - 28px, 820px); margin-top: 96px; }
+    .dashboard-heading { margin-bottom: 22px; }
+    .todo-input-container { grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+    .todo-input-container input[type="text"] { grid-column: 1 / -1; }
+    .todo-input-container .btn { padding-inline: 10px; font-size: .77rem; }
+    .deadline-picker-container { left: 0; right: 0; justify-content: stretch; }
+    .deadline-input { flex: 1 1 100%; }
+    .task-section-heading { min-height: 70px; padding-inline: 16px; }
+    .todo-item { padding: 15px 16px; }
+    .todo-content { align-items: flex-start; gap: 10px; }
+    .todo-actions { gap: 5px; }
+    .btn-small { width: 33px; height: 33px; }
+}
+
+@media (max-width: 380px) {
+    .account-label { display: none; }
+    .todo-input-container .btn { gap: 6px; }
+    .todo-actions { flex-direction: column; }
+    .todo-content { gap: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}

@@ -1,63 +1,75 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <link rel="icon" href="favicon.png" type="images/png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyTodo Dashboard</title>
+    <meta name="theme-color" content="#f6f7fb">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <title>My Tasks — TaskFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-    <nav class="navbar">
+    <nav class="navbar" aria-label="Main navigation">
         <div class="navbar-content">
-            <div class="logo">Taskflow</div>
+            <a class="logo" href="dashboard.html" aria-label="TaskFlow home"><span class="logo-mark" aria-hidden="true"><i class="fas fa-check"></i></span><span>TaskFlow</span></a>
             <div class="dropdown">
-                <button class="dropdown-toggle" id="dropdown-toggle">
-                    <img id="navProfilePic" src="images/default-profile.png" alt="Profile" class="nav-avatar" onerror="this.onerror=null; this.src='images/default-profile.png';">
-                    <i class="fas fa-chevron-down dropdown-chevron"></i>
+                <button class="dropdown-toggle" id="dropdown-toggle" type="button" aria-label="Open account menu" aria-haspopup="true" aria-expanded="false" aria-controls="dropdown-menu">
+                    <img id="navProfilePic" src="images/default-profile.png" alt="" class="nav-avatar">
+                    <span class="account-label">Account</span>
+                    <i class="fas fa-chevron-down dropdown-chevron" aria-hidden="true"></i>
                 </button>
-                <div class="dropdown-menu" id="dropdown-menu">
-                    <a href="dashboard.html"><i class="fas fa-home"></i> Home</a>
-                    <a href="profile.html"><i class="fas fa-user"></i> Profile</a>
-                    <button class="dropdown-item" id="theme-toggle">
-                        <i class="fas fa-moon"></i> Dark Mode
-                    </button>
-                    <a href="javascript:logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                <div class="dropdown-menu" id="dropdown-menu" aria-label="Account menu">
+                    <a href="dashboard.html"><i class="fas fa-house" aria-hidden="true"></i> Tasks</a>
+                    <a href="profile.html"><i class="fas fa-user" aria-hidden="true"></i> Profile</a>
+                    <button class="dropdown-item" id="theme-toggle" type="button"><i class="fas fa-moon" aria-hidden="true"></i> Dark Mode</button>
+                    <button class="dropdown-item logout-item" type="button" onclick="logout()"><i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i> Log out</button>
                 </div>
             </div>
         </div>
     </nav>
 
-    <div class="dashboard-container">
-        <h1 class="todo-list-title">My Todo List</h1>
-        <div id="error-message" class="error-message" style="display: none;"></div>
+    <main class="dashboard-container">
+        <header class="dashboard-heading">
+            <p class="page-eyebrow">PERSONAL WORKSPACE</p>
+            <h1 class="todo-list-title">Your tasks, in focus.</h1>
+            <p class="page-description">Keep your priorities clear and take the next step at your own pace.</p>
+        </header>
 
-        <div class="todo-input-container">
-            <input type="text" id="new-todo" placeholder="Add a new todo...">
-            <button class="btn btn-primary" onclick="createTodo()">
-                <i class="fas fa-plus"></i> Add Todo
+        <div id="error-message" class="error-message" role="alert" aria-live="polite" style="display: none;"></div>
+
+        <section class="todo-input-container" aria-label="Add a task">
+            <label class="visually-hidden" for="new-todo">What needs to get done?</label>
+            <input type="text" id="new-todo" placeholder="What needs to get done?" autocomplete="off">
+            <button class="btn btn-primary" type="button" onclick="createTodo()">
+                <i class="fas fa-plus" aria-hidden="true"></i><span>Add task</span>
             </button>
-            <button class="btn btn-secondary" id="deadline-toggle">
-                <i class="far fa-calendar-alt"></i> Set Deadline
+            <button class="btn btn-secondary" id="deadline-toggle" type="button" aria-expanded="false" aria-controls="deadline-picker-container">
+                <i class="far fa-calendar-alt" aria-hidden="true"></i><span>Set deadline</span>
             </button>
-            
+
             <div id="deadline-picker-container" class="deadline-picker-container">
+                <label class="visually-hidden" for="deadline-input">Task deadline</label>
                 <input type="datetime-local" id="deadline-input" class="deadline-input">
-                <button type="button" class="deadline-btn deadline-btn-confirm" onclick="confirmDeadline()">
-                    OK
-                </button>
-                <button type="button" class="deadline-btn deadline-btn-cancel" onclick="cancelDeadline()">
-                    Cancel
-                </button>
+                <button type="button" class="deadline-btn deadline-btn-confirm" onclick="confirmDeadline()">Save</button>
+                <button type="button" class="deadline-btn deadline-btn-cancel" onclick="cancelDeadline()">Cancel</button>
             </div>
-        </div>
+        </section>
 
-        <div id="dashboard-todo-list-container">
-            <div id="todo-list" class="auth-form"></div>
-        </div>
-    </div>
+        <section class="task-section" aria-labelledby="task-section-title">
+            <div class="task-section-heading">
+                <div>
+                    <p class="section-kicker">YOUR LIST</p>
+                    <h2 id="task-section-title">My tasks</h2>
+                </div>
+                <span class="task-section-mark" aria-hidden="true"><i class="fas fa-list-check"></i></span>
+            </div>
+            <ul id="todo-list" class="todo-list" aria-live="polite" aria-relevant="additions removals"></ul>
+        </section>
+    </main>
 
     <script defer src="js/app.js"></script>
     <script defer src="js/settings.js"></script>
