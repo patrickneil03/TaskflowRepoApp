@@ -30,6 +30,15 @@ resource "aws_s3_bucket" "profile_bucket" {
   }
 }
 
+resource "aws_s3_bucket_public_access_block" "profile_bucket" {
+  bucket = aws_s3_bucket.profile_bucket.id
+
+  block_public_acls       = true
+  ignore_public_acls      = true
+  block_public_policy     = true
+  restrict_public_buckets = true
+}
+
 resource "aws_s3_bucket_cors_configuration" "profile_bucket_cors" {
   bucket = aws_s3_bucket.profile_bucket.id
 

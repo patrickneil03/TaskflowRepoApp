@@ -20,8 +20,3 @@ variable "route53_domain_name" {
   type        = string
 }
 
-variable "profile_bucket_regional_domain_name" {
-  description = "The S3 Bucket Regional Domain Name for the Profile Pictures Bucket to be used as CloudFront origin"
-  type        = string
-}
-

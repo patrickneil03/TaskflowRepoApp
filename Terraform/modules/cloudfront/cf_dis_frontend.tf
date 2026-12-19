@@ -15,47 +15,12 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
     origin_access_control_id = aws_cloudfront_origin_access_control.s3_oac.id
   }
 
-  # ----------------------------------------------------
-  # ORIGIN 2: Profile Pictures Bucket
-  # ----------------------------------------------------
-  origin {
-    domain_name              = var.profile_bucket_regional_domain_name
-    origin_id                = "s3-profile-origin"
-    origin_access_control_id = aws_cloudfront_origin_access_control.profile_oac.id
-  }
-
   enabled             = true
   default_root_object = "index.html"
 
   aliases = [
     var.route53_domain_name
   ]
-
-  # ----------------------------------------------------
-  # 🎯 NEW: Cache Behavior for User Profiles (/profiles/*)
-  # ----------------------------------------------------
-  ordered_cache_behavior {
-    path_pattern     = "/profiles/*"
-    allowed_methods  = ["GET", "HEAD", "OPTIONS"]
-    cached_methods   = ["GET", "HEAD"]
-    target_origin_id = "s3-profile-origin"
-
-    forwarded_values {
-      query_string = true
-      # Profiles might leverage CORS headers if fetched via JS fetch api
-      headers      = ["Origin", "Access-Control-Request-Headers", "Access-Control-Request-Method"]
-      cookies {
-        forward = "none"
-      }
-    }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 86400  # Cache profile pictures for 1 day by default
-    max_ttl                = 31536000
-    compress               = true
-    
-  }
 
   # ----------------------------------------------------
   # DEFAULT BEHAVIOR: Handles all your Frontend files

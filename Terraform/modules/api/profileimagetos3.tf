@@ -14,3 +14,11 @@ resource "aws_apigatewayv2_route" "profileimagetos3_post" {
   authorizer_id      = aws_apigatewayv2_authorizer.session_cookie.id
   target             = "integrations/${aws_apigatewayv2_integration.profileimagetos3.id}"
 }
+
+resource "aws_apigatewayv2_route" "profileimagetos3_get" {
+  api_id             = aws_apigatewayv2_api.zerefapi.id
+  route_key          = "GET /profileimagetos3"
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.session_cookie.id
+  target             = "integrations/${aws_apigatewayv2_integration.profileimagetos3.id}"
+}

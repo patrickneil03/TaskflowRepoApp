@@ -51,7 +51,7 @@ const uploadBtn = document.getElementById('uploadBtn');
 let selectedFile = null;
 
 // ==============================================================================
-// 🛠️ URL SAFEGUARD ENGINE: Prevents naked domain 404/CORS/405 errors
+// URL routing helper for the profile API.
 // ==============================================================================
 function getCleanProfileUrl() {
     if (PROFILE_API.startsWith('__')) {
@@ -112,7 +112,7 @@ async function handleFileUpload(file) {
 
         showMessage("Uploading...", false);
 
-        // 🎯 SAFEGUARD ENGINE: Dynamically maps request targets
+        // Resolve the API endpoint for this profile operation.
         const targetUrl = getCleanProfileUrl();
 
         const response = await fetchWithSession(targetUrl, {
@@ -131,12 +131,12 @@ async function handleFileUpload(file) {
             return;
         }
 
-        // 🎯 FIXED: Header matching for the Cache-Control bypass strategy
+        // Sign the same upload headers that the browser sends to S3.
         const uploadRes = await fetch(data.uploadUrl, {
             method: "PUT",
             headers: { 
                 "Content-Type": "image/jpeg",
-                "Cache-Control": "max-age=0, must-revalidate, no-cache" // 🎯 Tell S3 to mark this file as non-cacheable
+                "Cache-Control": "max-age=0, must-revalidate, no-cache"
             },
             body: file
         });
@@ -148,66 +148,48 @@ async function handleFileUpload(file) {
 
         showMessage("Profile Picture uploaded successfully!", false);
         
-        // 🎯 1. Set a persistent update flag in localStorage with a unique timestamp
-        const uploadTimestamp = new Date().getTime();
-        localStorage.setItem(`profile_update_${username}`, uploadTimestamp);
+        // Profile image URLs are reissued by the authenticated API after upload.
 
-        // 🎯 2. Force load the new image instantly using the fresh timestamp
-        await fetchProfilePicture(uploadTimestamp); 
+        await fetchProfilePicture();
     } catch (error) {
         console.error("Upload Error:", error);
         showMessage("Upload failed", true);
     }
 }
 
-// 🎯 FIXED DESIGN: High-speed, network-decoupled Profile Picture Loading (Console Safe)
-async function fetchProfilePicture(forcedTimestamp = null) {
+// Load the profile image through the authenticated API.
+async function fetchProfilePicture() {
     const profilePic = document.getElementById("profilePic");
-    const navProfilePic = document.getElementById("navProfilePic"); 
+    const navProfilePic = document.getElementById("navProfilePic");
     const defaultImage = "images/default-profile.png";
-    
+
     try {
-        const userData = JSON.parse(localStorage.getItem('cognitoUser') || 'null');
-        const username = userData?.username;
-        if (!username) {
-            if (profilePic) profilePic.src = defaultImage;
-            if (navProfilePic) navProfilePic.src = defaultImage;
-            return;
+        const response = await fetchWithSession(getCleanProfileUrl(), {
+            method: "GET",
+            headers: { "Accept": "application/json" }
+        });
+        if (!response.ok) {
+            throw new Error(`Could not get profile image URL (${response.status})`);
         }
 
-        let finalUrl = `https://baylenweb-app.xyz/profiles/${username}.jpg`;
-        
-        // 🎯 Smart Cache Buster Engine
-        if (forcedTimestamp) {
-            // Case A: Just completed a new upload write action. Grab it immediately.
-            finalUrl += `?t=${forcedTimestamp}`;
-        } else {
-            // Case B: Regular Page Initial load. Check if user updated their picture in a previous session.
-            const lastUpdate = localStorage.getItem(`profile_update_${username}`);
-            if (lastUpdate) {
-                finalUrl += `?t=${lastUpdate}`; // Keeps loading the updated image securely from CDN cache
-            } else {
-                // Case C: Absolute first load. Use a stable hour-based cache key so CloudFront caches it cleanly.
-                const hourlyKey = new Date().getHours(); 
-                finalUrl += `?t=${hourlyKey}`;
-            }
-        }
-        
-        // Setup Native Fallbacks (Bypasses slow, round-trip JavaScript HEAD request pre-checks)
-        if (profilePic) {
-            profilePic.onerror = function() {
-                profilePic.src = defaultImage; // Fail silently over to fallback image without logging console errors
-            };
-            profilePic.src = finalUrl;
+        const data = await response.json();
+        if (typeof data.imageUrl !== "string") {
+            throw new Error("Profile image URL is missing");
         }
 
-        if (navProfilePic) {
-            navProfilePic.onerror = function() {
-                navProfilePic.src = defaultImage;
-            };
-            navProfilePic.src = finalUrl;
+        const signedUrl = new URL(data.imageUrl);
+        if (signedUrl.protocol !== "https:") {
+            throw new Error("Profile image URL must use HTTPS");
         }
-        
+
+        [profilePic, navProfilePic].forEach(image => {
+            if (!image) return;
+            image.onerror = () => {
+                image.onerror = null;
+                image.src = defaultImage;
+            };
+            image.src = signedUrl.href;
+        });
     } catch (error) {
         console.error("Fetch error:", error);
         if (profilePic) profilePic.src = defaultImage;
