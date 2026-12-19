@@ -56,7 +56,7 @@ This project demonstrates a real-world, production-grade cloud application with:
 
 📨 Note: AWS SES is currently in sandbox mode, so email notifications are only delivered to verified email addresses.
 
-- 📷 **Profile Uploads** – Users upload profile pictures through a secure, token-validated flow. API Gateway (protected with Cognito authorizer) triggers a Lambda function which verifies the user's identity via JWT claims, decodes the base64 image, and uploads it to a private user-specific path in S3. A presigned URL is then generated for temporary, secure access — ensuring only the authenticated user can view or update their profile picture.
+- **Profile Uploads** - Authenticated uploads use a short-lived, size-limited S3 POST policy. New objects go to a staging prefix, where Lambda decodes and re-encodes JPEG, PNG, or WebP image data before storing a clean JPEG in the private profile path. Profile reads use short-lived presigned URLs.
 
 - ♻️ **CI/CD** – GitHub pushes trigger CodePipeline, which uses an S3 artifacts bucket to pass build data between stages. CodePipeline pulls the repo, then CodeBuild filters only the frontend files (HTML, CSS, JS), excluding Terraform and Git metadata. It syncs these files to the target S3 bucket by comparing and deleting outdated files—ensuring the static website always reflects the latest GitHub version.
 
@@ -71,6 +71,16 @@ This project demonstrates a real-world, production-grade cloud application with:
 ## 🚀 Deployment
 
 You can deploy this project in your own AWS account:
+
+### Package the profile image Lambda
+
+The profile image Lambda uses Pillow to decode and re-encode uploads. Before running Terraform, build its deployment archive from the repository root in PowerShell:
+
+```powershell
+.\Terraform\modules\lambda\lambda-function\package-profileimagetos3.ps1
+```
+
+This downloads the Python 3.12 Linux x86_64 dependency wheel and creates `profileimagetos3.zip`, which Terraform uses for the Lambda deployment. Rebuild the archive whenever the handler or its requirements change.
 
 ### Clone the repository for route53 hostedzone
 
@@ -164,7 +174,7 @@ git push origin main
 ## 🔐 Security  
 - **IAM least privilege** – Strict permissions for all roles and services  
 - **Cognito token auth** – API access secured via JWT validation  
-- **S3 pre-signed URLs** – Profile uploads/fetches use temporary, scoped links (no public S3 access)  
+- **S3 pre-signed URLs** - Profile reads use short-lived scoped URLs; uploads are size-limited and validated before reaching profile storage
 - **HTTPS enforcement** – ACM-managed certificates for all endpoints  
 - **Lambda minimal permissions** – Execution roles scoped to required resources only  
 - **CloudFront OAC** – S3 bucket accessible *only* via CloudFront (no direct access)  

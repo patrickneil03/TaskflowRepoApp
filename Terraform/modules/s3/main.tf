@@ -44,10 +44,27 @@ resource "aws_s3_bucket_cors_configuration" "profile_bucket_cors" {
 
   cors_rule {
     allowed_headers = ["*"]
-    allowed_methods = ["PUT", "GET", "POST", "HEAD"]
+    allowed_methods = ["GET", "POST", "HEAD"]
     allowed_origins = ["https://${var.route53_domain_name}"]
     expose_headers  = ["ETag"]
     max_age_seconds = 3000
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "profile_staging_expiration" {
+  bucket = aws_s3_bucket.profile_bucket.id
+
+  rule {
+    id     = "expire-staged-profile-uploads"
+    status = "Enabled"
+
+    filter {
+      prefix = "staging/"
+    }
+
+    expiration {
+      days = 1
+    }
   }
 }
 

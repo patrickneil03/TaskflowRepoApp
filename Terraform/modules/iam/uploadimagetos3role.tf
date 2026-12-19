@@ -27,14 +27,22 @@ resource "aws_iam_role_policy" "uploadimagetos3_policy" {
     Version   = "2012-10-17",
     Statement = [
       {
-            "Effect": "Allow",
-            "Action": [
-                "s3:PutObject",
-                "s3:GetObject",
-                "s3:HeadObject"
-        ],
+        Effect = "Allow"
+        Action = ["s3:GetObject"]
+        Resource = [
+          "arn:aws:s3:::${var.s3_bucket_name_profile}/staging/*",
+          "arn:aws:s3:::${var.s3_bucket_name_profile}/${var.s3_profile_folder}*"
+        ]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
         Resource = "arn:aws:s3:::${var.s3_bucket_name_profile}/${var.s3_profile_folder}*"
-
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:PutObject", "s3:DeleteObject"]
+        Resource = "arn:aws:s3:::${var.s3_bucket_name_profile}/staging/*"
       }
     ]
   })

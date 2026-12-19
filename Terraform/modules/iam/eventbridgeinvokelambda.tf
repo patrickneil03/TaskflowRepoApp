@@ -13,7 +13,18 @@ resource "aws_iam_role" "eventbridge_invoke_lambda" {
   })
 }
 
-resource "aws_iam_role_policy_attachment" "eventbridge_lambda_invoke" {
-  role       = aws_iam_role.eventbridge_invoke_lambda.name
-  policy_arn = "arn:aws:iam::aws:policy/AWSLambda_FullAccess"  # Or custom policy
+resource "aws_iam_role_policy" "eventbridge_lambda_invoke" {
+  name = "EventBridgeInvokeDeadlineNotifierPolicy"
+  role = aws_iam_role.eventbridge_invoke_lambda.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "lambda:InvokeFunction"
+        Resource = "arn:aws:lambda:${var.region}:${var.account_id}:function:NotificationHandler"
+      }
+    ]
+  })
 }

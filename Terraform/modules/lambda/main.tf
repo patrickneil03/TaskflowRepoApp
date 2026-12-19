@@ -116,10 +116,32 @@ resource "aws_lambda_function" "ProfileImageToS3" {
   handler          = "profileimagetos3.lambda_handler"  
   runtime          = "python3.12"
   source_code_hash = filebase64sha256("${path.module}/lambda-function/profileimagetos3.zip")
+  timeout          = 30
+  memory_size      = 512
   environment {
     variables = {
       PROFILE_BUCKET = var.s3_bucket_name_profile
       ALLOWED_ORIGIN = "https://${var.route53_domain_name}"
     }
   }
+}
+
+resource "aws_lambda_permission" "allow_s3_profile_staging_invoke" {
+  statement_id  = "AllowS3ProfileStagingInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.ProfileImageToS3.function_name
+  principal     = "s3.amazonaws.com"
+  source_arn    = "arn:aws:s3:::${var.s3_bucket_name_profile}"
+}
+
+resource "aws_s3_bucket_notification" "profile_staging_uploads" {
+  bucket = var.s3_bucket_name_profile
+
+  lambda_function {
+    lambda_function_arn = aws_lambda_function.ProfileImageToS3.arn
+    events              = ["s3:ObjectCreated:Post"]
+    filter_prefix       = "staging/"
+  }
+
+  depends_on = [aws_lambda_permission.allow_s3_profile_staging_invoke]
 }

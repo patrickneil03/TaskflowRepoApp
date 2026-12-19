@@ -108,7 +108,7 @@ async function handleFileUpload(file) {
             showMessage("Profile information is unavailable. Please login again.", true);
             return;
         }
-        const requestBody = { username };
+        const requestBody = { username, contentType: file.type };
 
         showMessage("Uploading...", false);
 
@@ -131,14 +131,15 @@ async function handleFileUpload(file) {
             return;
         }
 
-        // Sign the same upload headers that the browser sends to S3.
+        // Upload to the quarantine prefix using S3's signed size-limited POST policy.
+        const uploadForm = new FormData();
+        Object.entries(data.uploadFields || {}).forEach(([name, value]) => {
+            uploadForm.append(name, value);
+        });
+        uploadForm.append("file", file);
         const uploadRes = await fetch(data.uploadUrl, {
-            method: "PUT",
-            headers: { 
-                "Content-Type": "image/jpeg",
-                "Cache-Control": "max-age=0, must-revalidate, no-cache"
-            },
-            body: file
+            method: "POST",
+            body: uploadForm
         });
 
         if (!uploadRes.ok) {
@@ -146,11 +147,20 @@ async function handleFileUpload(file) {
             return;
         }
 
-        showMessage("Profile Picture uploaded successfully!", false);
-        
-        // Profile image URLs are reissued by the authenticated API after upload.
+        showMessage("Image uploaded. Checking and preparing it...", false);
 
-        await fetchProfilePicture();
+        // S3 invokes the validator asynchronously; wait for the clean JPEG to be ready.
+        let imageReady = false;
+        for (let attempt = 0; attempt < 12; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            imageReady = await fetchProfilePicture();
+            if (imageReady) break;
+        }
+        if (!imageReady) {
+            showMessage("The image could not be validated. Choose a valid JPEG, PNG, or WebP under 5 MB.", true);
+            return;
+        }
+        showMessage("Profile picture uploaded successfully!", false);
     } catch (error) {
         console.error("Upload Error:", error);
         showMessage("Upload failed", true);
@@ -190,10 +200,12 @@ async function fetchProfilePicture() {
             };
             image.src = signedUrl.href;
         });
+        return true;
     } catch (error) {
         console.error("Fetch error:", error);
         if (profilePic) profilePic.src = defaultImage;
         if (navProfilePic) navProfilePic.src = defaultImage;
+        return false;
     }
 }
 
@@ -220,8 +232,8 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
 fileInput.addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-        showMessage("Only image files are allowed", true);
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        showMessage("Choose a JPEG, PNG, or WebP image", true);
         return;
     }
     if (file.size > 5 * 1024 * 1024) {
