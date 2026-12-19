@@ -9,6 +9,7 @@ const REDIRECT_URI       = "__REDIRECT_URI__";
 const CLIENT_ID          = "__COGNITO_CLIENT_ID__";
 const COGNITO_DOMAIN     = "__CUSTOM_COGNITO_DOMAIN__";
 const LOGIN_PAGE         = "index.html";
+const OAUTH_STATE_KEY    = "taskflow_oauth_state";
 
 // 🎯 GLOBAL STATE ENGINE: Keeps track of tasks locally for instantaneous UI updates
 let tasksState = [];
@@ -69,17 +70,43 @@ async function loadCurrentSession() {
 }
 
 // ==================================================
-// 1) Federated login helper
+// Start Hosted UI or federated login with a one-time state value for this tab.
 // ==================================================
+function startHostedLogin(provider = null) {
+  try {
+    const randomBytes = new Uint8Array(32);
+    window.crypto.getRandomValues(randomBytes);
+    const state = Array.from(randomBytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    sessionStorage.setItem(OAUTH_STATE_KEY, state);
+
+    const url = new URL(`https://${COGNITO_DOMAIN}/oauth2/authorize`);
+    url.searchParams.set("client_id", CLIENT_ID);
+    url.searchParams.set("redirect_uri", REDIRECT_URI);
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("scope", "openid email profile");
+    url.searchParams.set("state", state);
+    if (provider) {
+      if (!["Google", "Facebook"].includes(provider)) {
+        throw new Error("Unsupported sign-in provider");
+      }
+      url.searchParams.set("identity_provider", provider);
+      url.searchParams.set("prompt", "login");
+    }
+
+    window.location.assign(url.toString());
+  } catch (error) {
+    try {
+      sessionStorage.removeItem(OAUTH_STATE_KEY);
+    } catch (storageError) {
+      console.warn("Could not clear incomplete sign-in state.");
+    }
+    console.error("Could not start a secure sign-in:", error);
+    alert("Sign-in could not be started. Please try again.");
+  }
+}
+
 function federatedLogin(provider /* "Google" or "Facebook" */) {
-  const url = new URL(`https://${COGNITO_DOMAIN}/oauth2/authorize`);
-  url.searchParams.set("identity_provider", provider);
-  url.searchParams.set("client_id", CLIENT_ID);
-  url.searchParams.set("redirect_uri", REDIRECT_URI);
-  url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", "openid email profile");
-  url.searchParams.set("prompt", "login");
-  window.location.href = url.toString();
+  startHostedLogin(provider);
 }
 
 // ==================================================
@@ -88,6 +115,35 @@ function federatedLogin(provider /* "Google" or "Facebook" */) {
 async function handleOAuthCallback() {
   const params   = new URLSearchParams(window.location.search);
   const code     = params.get("code");
+  const returnedState = params.get("state");
+  const authError = params.get("error");
+  if (!code && !authError && !returnedState) return;
+
+  let expectedState = null;
+  try {
+    expectedState = sessionStorage.getItem(OAUTH_STATE_KEY);
+    sessionStorage.removeItem(OAUTH_STATE_KEY);
+  } catch (error) {
+    console.warn("Could not read the sign-in state for this browser tab.");
+  }
+
+  // Remove the authorization code and state from browser history before processing them.
+  window.history.replaceState({}, "", REDIRECT_URI);
+
+  if (!expectedState || !returnedState || expectedState !== returnedState) {
+    console.warn("Rejected OAuth callback because its state did not match.");
+    alert("Login could not be verified. Please start sign-in again.");
+    setTimeout(() => (window.location.href = LOGIN_PAGE), 3000);
+    return;
+  }
+
+  if (authError) {
+    console.warn("Cognito sign-in did not complete.");
+    alert("Sign-in was cancelled or could not be completed.");
+    setTimeout(() => (window.location.href = LOGIN_PAGE), 3000);
+    return;
+  }
+
   if (!code) return;
 
   try {
@@ -99,7 +155,6 @@ async function handleOAuthCallback() {
     });
     if (!resp.ok) throw new Error("Token exchange failed");
 
-    window.history.replaceState({}, "", REDIRECT_URI);
     await loadCurrentSession();
     await fetchTodos();
     await fetchNavbarProfilePicture();
@@ -113,6 +168,11 @@ async function handleOAuthCallback() {
 // ==================================================
 // Initialize deadline functionality
 document.addEventListener('DOMContentLoaded', function() {
+    const hostedLoginButton = document.getElementById('hosted-login-button');
+    if (hostedLoginButton) {
+        hostedLoginButton.addEventListener('click', () => startHostedLogin());
+    }
+
     const deadlineToggle = document.getElementById('deadline-toggle');
     if (deadlineToggle) {
         deadlineToggle.addEventListener('click', toggleDeadlinePicker);
@@ -621,7 +681,7 @@ window.onload = async () => {
   const path   = window.location.pathname;
   const params = new URLSearchParams(window.location.search);
 
-  if (params.get("code")) {
+  if (params.has("code") || params.has("error") || params.has("state")) {
     await handleOAuthCallback();
     return;
   }
